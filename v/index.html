@@ -34,6 +34,10 @@
     display: block; width: 100%; margin-top: 12px; padding: 15px; border: 0; border-radius: 14px;
     background: var(--ink); color: #fff; text-decoration: none; font: inherit; font-weight: 700; cursor: pointer;
   }
+  .gift { margin: 0 0 18px; padding: 14px; border-radius: 14px; background: #e9dfc6; text-align: start; font-size: 15px; }
+  .gift b { display: block; margin-bottom: 4px; }
+  .gift p { margin: 6px 0 0; }
+  .code { display: inline-block; font: 700 18px/1.4 ui-monospace, Menlo, monospace; letter-spacing: 2px; direction: ltr; }
   .btn.alt { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
 </style>
 </head>
@@ -43,6 +47,11 @@
   <p class="kicker" id="kicker"></p>
   <h1 id="title">Vesile</h1>
   <p class="sub" id="sub"></p>
+  <div class="gift" id="gift" hidden>
+    <b id="gTitle"></b><span id="gBody"></span>
+    <p id="gIos" hidden></p>
+    <p><span id="gCode"></span> <span class="code" id="code"></span></p>
+  </div>
   <a class="btn" id="get" href="#"></a>
   <a class="btn alt" id="play" href="#" hidden>Google Play</a>
   <a class="btn alt" id="open" href="#" hidden></a>
@@ -51,9 +60,12 @@
 (function () {
   // Metinler cihaz dilinde: tr · ar · en (diğerleri İngilizce)
   var T = {
-    tr: { kicker: "Arkadaşın öneriyor", sub: "Namaz vakitleri, Kur'an, toplu hatim ve zikir bir arada.", get: "Vesile'yi indir", store: "App Store", open: "Zaten yüklü, Vesile'de aç" },
-    ar: { kicker: "صديقك يقترح عليك", sub: "مواقيت الصلاة والقرآن والختمة الجماعية والذكر في مكان واحد.", get: "حمّل Vesile", store: "App Store", open: "مثبّت بالفعل، افتح Vesile" },
-    en: { kicker: "A friend recommends", sub: "Prayer times, Quran, group khatm and dhikr in one place.", get: "Get Vesile", store: "App Store", open: "Already installed, open Vesile" }
+    tr: { kicker: "Arkadaşın öneriyor", sub: "Namaz vakitleri, Kur'an, toplu hatim ve zikir bir arada.", get: "Vesile'yi indir", store: "App Store", open: "Zaten yüklü, Vesile'de aç",
+          gTitle: "İkinize de 7 gün Vesile Dostluğu hediye", gBody: "Vesile'yi ilk kez kur, 30 gün içinde 3 ayrı gün aç. Hediyeniz gelir.", gIos: "Kurduktan sonra bu sayfaya dön, “Zaten yüklü, Vesile'de aç” düğmesine dokun.", gCode: "Davet kodu:" },
+    ar: { kicker: "صديقك يقترح عليك", sub: "مواقيت الصلاة والقرآن والختمة الجماعية والذكر في مكان واحد.", get: "حمّل Vesile", store: "App Store", open: "مثبّت بالفعل، افتح Vesile",
+          gTitle: "هدية لكما: 7 أيام من عضوية «صديق وسيلة»", gBody: "ثبّت Vesile لأول مرة وافتحه في 3 أيام مختلفة خلال 30 يومًا، فتصل هديتكما.", gIos: "بعد التثبيت عُد إلى هذه الصفحة واضغط «مثبّت بالفعل، افتح Vesile».", gCode: "رمز الدعوة:" },
+    en: { kicker: "A friend recommends", sub: "Prayer times, Quran, group khatm and dhikr in one place.", get: "Get Vesile", store: "App Store", open: "Already installed, open Vesile",
+          gTitle: "A gift for both of you: 7 days as Friends of Vesile", gBody: "Install Vesile for the first time and open it on 3 different days within 30 days. Your gifts will arrive.", gIos: "After installing, come back to this page and tap “Already installed, open Vesile”.", gCode: "Invite code:" }
   };
   var lang = (navigator.language || "en").slice(0, 2);
   var L = T[lang] || T.en;
@@ -91,13 +103,22 @@
     $("play").hidden = false;
   }
 
+  // Davet hediyesi (1.9.1): yalnız geçerli kodla gelen görür
+  if (valid) {
+    $("gTitle").textContent = L.gTitle; $("gBody").textContent = L.gBody;
+    $("gCode").textContent = L.gCode; $("code").textContent = code;
+    if (isIOS) { $("gIos").textContent = L.gIos; $("gIos").hidden = false; }
+    $("gift").hidden = false;
+  }
+
   // Sayaç: yalnız sayfa açıldı bilgisi (kişi bilgisi yok); başarısız olursa önemsiz
   if (valid) {
     fetch("https://ezanapp-backend-production.up.railway.app/v1/invite/ref/" + code + "/open", { method: "POST", keepalive: true }).catch(function () {});
   }
   // Telefonda sayfada bekletme: uygulama yüklüyse link zaten uygulamayı açar, buraya gelen mağazaya gider.
   // Düğmeler yönlendirme engellenirse diye sayfada kalır.
-  if (isIOS || isAndroid) {
+  // iPhone + geçerli kod: App Store kodu taşımaz. Hemen yönlendirilirse kişi kodu ve ikinci adımı hiç görmez, hediye kaybolur.
+  if ((isIOS && !valid) || isAndroid) {
     setTimeout(function () { location.replace(isIOS ? IOS_STORE : PLAY); }, 150);
   }
 })();
